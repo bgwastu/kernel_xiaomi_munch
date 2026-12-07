@@ -60,13 +60,19 @@ jobs:
           key: ccache-e404-${{ inputs.device }}-${{ github.sha }}
 
       - name: Package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # AstideLabs/AnyKernel3 was removed, so reuse the flasher from a known good release
+          AK3_TAG: droidspaces-e404-munch-40619085171
+          AK3_SHA256: e2ef8289e81cc53311cce3d45c4e1c2a4a9bb3a109bf511ca87421892eb9253f
         run: |
-          git clone --depth 1 https://github.com/AstideLabs/AnyKernel3 -b munch ak3 || \
-          git clone --depth 1 https://github.com/AstideLabs/AnyKernel3 -b kona ak3
-          sed -i "s/^device\.name1=.*/device.name1=/" ak3/anykernel.sh || true
+          gh release download "$AK3_TAG" --repo "$GITHUB_REPOSITORY" -p E404-Droidspaces-munch.zip -O ak3-base.zip
+          echo "$AK3_SHA256  ak3-base.zip" | sha256sum -c -
+          unzip -q ak3-base.zip -d ak3
+          rm -rf ak3/kernels
           mkdir -p ak3/kernels/aosp
           cp out/arch/arm64/boot/Image out/arch/arm64/boot/dtb out/arch/arm64/boot/dtbo.img ak3/kernels/aosp/
-          (cd ak3 && zip -qr9 ../E404-Droidspaces-${{ inputs.device }}.zip . -x '.git/*')
+          (cd ak3 && zip -qr9 ../E404-Droidspaces-${{ inputs.device }}.zip .)
           mkdir -p dist && cp out/arch/arm64/boot/Image dist/Image-${{ inputs.device }} && cp out/.config dist/config-${{ inputs.device }}
 
       - uses: softprops/action-gh-release@v2
